@@ -4,7 +4,7 @@
 
 «Острова слов» — детский Android-тренажёр по русской орфографии. В словаре 127 слов и выражений на 23 буквы. Игра работает офлайн.
 
-[Как играть](#как-играть) · [Сборка и установка](#сборка-и-установка) · [Для разработчиков](#для-разработчиков)
+[Как играть](#как-играть) · [Сборка и установка](#сборка-и-установка) · [Как доработать](#как-доработать-и-пересобрать)
 
 ## Как играть
 
@@ -30,10 +30,45 @@
 
 Приложение написано на Kotlin и Jetpack Compose. Словарь, подсчёт баллов и состояние раунда обрабатываются на устройстве. Структура проекта описана в [архитектуре](docs/architecture/README.md).
 
-Запуск модульных тестов в PowerShell:
+### Что и где менять
+
+| Задача | Файл |
+| --- | --- |
+| Исправить слово, добавить слово или изменить варианты ответа | [SpellingWords.kt](app/src/main/java/ru/mike/sonya_school/SpellingWords.kt) |
+| Изменить очки, звёзды и повтор ошибок | [SpellingRound.kt](app/src/main/java/ru/mike/sonya_school/SpellingRound.kt) |
+| Изменить выбор букв, ход игры, задержки перехода или настройку размера текста | [MainActivity.kt](app/src/main/java/ru/mike/sonya_school/MainActivity.kt) |
+| Изменить карточки ответа, дорожку прогресса или оформление итога | [RoundUi.kt](app/src/main/java/ru/mike/sonya_school/RoundUi.kt), [RoundProgress.kt](app/src/main/java/ru/mike/sonya_school/RoundProgress.kt), [IslandUi.kt](app/src/main/java/ru/mike/sonya_school/IslandUi.kt) |
+| Изменить персонажей, конфетти или анимацию ошибки | [AnswerMascot.kt](app/src/main/java/ru/mike/sonya_school/AnswerMascot.kt), [HareReaction.kt](app/src/main/java/ru/mike/sonya_school/HareReaction.kt), [AnswerEffects.kt](app/src/main/java/ru/mike/sonya_school/AnswerEffects.kt) и [изображения персонажей](app/src/main/res/drawable-nodpi/) |
+| Изменить цвета и шрифты или значок приложения | [Тема](app/src/main/java/ru/mike/sonya_school/ui/theme/) и [слои значка](app/src/main/res/drawable/) |
+
+В словаре одна строка соответствует одному вопросу. Сначала идёт правильное написание, после него три разных ошибочных варианта. Разделитель — `|`. Например, `рассвет|россвет|расвет|росвет`. Буквы на главном экране формируются из словаря автоматически. Если изменилось количество слов или букв, обновите описание в начале README.
+
+### Как доработать и пересобрать
+
+1. Если исходников ещё нет, скачайте ветку `master` командой ниже и откройте папку `Vocabulary_words` в Android Studio. Если репозиторий уже скачан, работайте в существующей папке проекта.
+2. Найдите нужный файл в таблице и внесите изменение. При правке правил раунда проверьте соответствующие сценарии в [SpellingRoundTest.kt](app/src/test/java/ru/mike/sonya_school/SpellingRoundTest.kt).
+3. Из корня проекта запустите модульные тесты и соберите новый APK.
+4. Установите сборку через **Run** в Android Studio. Пройдите короткий раунд с верным ответом и ошибкой. Проверьте повтор ошибочного слова, итоговый счёт и ту часть игры, которую изменили.
+
+#### Первое получение исходников
 
 ```powershell
-.\gradlew.bat testDebugUnitTest
+git clone --branch master https://github.com/Mikhail-068/Vocabulary_words.git
 ```
+
+#### Тесты и сборка после изменений
+
+```powershell
+.\gradlew.bat testDebugUnitTest assembleDebug
+```
+
+Новый файл находится в `app/build/outputs/apk/debug/app-debug.apk`. Чтобы обновить приложение на телефоне через ADB, подключите устройство с включённой USB-отладкой, подтвердите запрос на телефоне. Затем выполните команды ниже.
+
+```powershell
+adb devices
+adb install -r .\app\build\outputs\apk\debug\app-debug.apk
+```
+
+Для обновления поверх установленной версии обе сборки должны быть подписаны одним ключом. Статус `unauthorized` в `adb devices` означает, что нужно разблокировать телефон и подтвердить USB-отладку. Если Gradle сообщает об отсутствующем SDK, установите **Android SDK Platform 36** через **SDK Manager**. Если сборка останавливается на ошибке Java, проверьте **Gradle JDK** в настройках Android Studio. Для проекта проверен JDK 21.
 
 Лицензия шрифта [Nunito](app/src/main/assets/licenses/nunito-ofl.txt).
