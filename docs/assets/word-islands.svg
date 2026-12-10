@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="230" viewBox="0 0 900 230">
+  <title>Острова слов</title>
+  <defs>
+    <clipPath id="frame">
+      <rect width="900" height="230" rx="26"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <path d="M0 0H900V230H0Z" fill="#DAF3F4"/>
+    <path d="M0 158C127 80 236 84 379 99S608 130 713 109 826 78 900 95V230H0Z" fill="#ADE0BF"/>
+    <path d="M0 199C198 142 246 196 438 208S688 164 780 165 853 164 900 150V230H0Z" fill="#88CEAB"/>
+    <path d="M327 194C425 197 465 139 546 145S641 193 701 176 752 140 786 136" fill="none" stroke="#D3AC72" stroke-linecap="round" stroke-width="20"/>
+    <path d="M327 194C425 197 465 139 546 145S641 193 701 176 752 140 786 136" fill="none" stroke="#FFE5B5" stroke-linecap="round" stroke-width="15"/>
+    <path d="M327 194C425 197 465 139 546 145S641 193 701 176 752 140 786 136" fill="none" stroke="#FFFAE8" stroke-linecap="round" stroke-width="3" stroke-dasharray="1 27"/>
+    <g transform="translate(816 132)">
+      <ellipse rx="12" ry="3" fill="#58AF94"/>
+      <path d="M0 0V-49" stroke="#087A69" stroke-linecap="round" stroke-width="4"/>
+      <path d="M2-49Q20-52 35-44L2-29Z" fill="#087A69"/>
+    </g>
+    <g transform="translate(674 51)">
+      <circle r="17" fill="#FFDC78"/>
+      <path d="M0-29V-24M0 24V29M-29 0H-24M24 0H29M-21-21L-17-17M17 17L21 21M-21 21L-17 17M17-17L21-21" stroke="#F0B948" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="-5.5" cy="-2" r="1.7" fill="#80591F"/>
+      <circle cx="5.5" cy="-2" r="1.7" fill="#80591F"/>
+      <path d="M-5 5Q0 10 5 5" fill="none" stroke="#80591F" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(-10 -46) scale(3.2)">
+      <path fill="#77D6C1" d="M25,67 C27,60 40,55 55,54 C71,53 83,57 84,64 C85,72 72,79 57,81 C43,83 30,80 26,74 C24,72 24,69 25,67 Z"/>
+      <path fill="#2E9C84" d="M26,63 C29,57 42,53 57,52 C72,51 82,55 82,62 C82,70 71,76 56,78 C42,80 31,77 27,72 C25,69 25,66 26,63 Z"/>
+      <path fill="#A6E7C3" d="M26,61 C29,55 42,51 57,50 C72,49 81,52 82,58 C83,65 71,71 56,73 C42,75 31,73 27,68 C25,66 25,63 26,61 Z"/>
+      <path fill="#D0F5DE" d="M29,62 C33,56 44,53 52,53 C44,55 35,58 31,63 C29,65 28,64 29,62 Z"/>
+      <g transform="rotate(10 55 45)">
+        <path fill="#D49C31" fill-rule="evenodd" d="M43,29 H66 Q74,29 74,37 V59 Q74,67 66,67 H43 Q35,67 35,59 V37 Q35,29 43,29 Z"/>
+        <path fill="#FFE28A" fill-rule="evenodd" d="M43,25 H66 Q74,25 74,33 V55 Q74,63 66,63 H43 Q35,63 35,55 V33 Q35,25 43,25 Z"/>
+        <path fill="#493607" fill-rule="evenodd" d="M51,33 H58 L67,55 H60.8 L59.2,50.7 H49.7 L48.1,55 H42 Z M51.4,46.6 H57.5 L54.45,38.3 Z"/>
+      </g>
+    </g>
+  </g>
+</svg>
