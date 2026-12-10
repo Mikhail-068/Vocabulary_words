@@ -6,9 +6,6 @@ internal data class SpellingQuestion(val correct: String, val options: List<Stri
     val letter: Char get() = correct.first().uppercaseChar()
 }
 
-internal const val CorrectPoints = 3
-internal const val IncorrectPoints = -2
-
 internal fun createRound(letters: String, seed: Int): List<SpellingQuestion> {
     val random = Random(seed)
     return SpellingWords

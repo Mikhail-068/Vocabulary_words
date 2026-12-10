@@ -19,6 +19,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -26,6 +27,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -33,9 +36,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -52,32 +53,41 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import ru.mike.sonya_school.ui.theme.IslandEdge
+import ru.mike.sonya_school.ui.theme.IslandFoam
+import ru.mike.sonya_school.ui.theme.IslandGold
+import ru.mike.sonya_school.ui.theme.IslandGoldDepth
+import ru.mike.sonya_school.ui.theme.IslandGoldInk
+import ru.mike.sonya_school.ui.theme.IslandInk
+import ru.mike.sonya_school.ui.theme.IslandMuted
+import ru.mike.sonya_school.ui.theme.IslandPaper
+import ru.mike.sonya_school.ui.theme.IslandTeal
+import ru.mike.sonya_school.ui.theme.IslandTealDepth
 import ru.mike.sonya_school.ui.theme.Sonya_schoolTheme
 import kotlin.random.Random
 
 private val QuestionsByLetter = SpellingWords.groupBy(SpellingQuestion::letter).toSortedMap()
 private val AllLetters = QuestionsByLetter.keys.joinToString("")
 private val AnswerShape = RoundedCornerShape(16.dp)
-private val Marker = Color(0xFFFFE790)
-private val RightBackground = Color(0xFFDDF5E8)
-private val RightInk = Color(0xFF14543A)
-private val WrongBackground = Color(0xFFFFE4E8)
-private val WrongInk = Color(0xFF98243A)
 
 private const val TextSizePreference = "text_size"
 private const val CorrectAnswerPauseMillis = 1100L
-private const val WrongAnswerPauseMillis = 2300L
+private const val WrongAnswerPauseMillis = 3100L
 
 private enum class TextSize(val label: String, val multiplier: Float) {
     Normal("Обычный", 1f),
@@ -109,18 +119,11 @@ private fun WordGameApp(textSize: TextSize, onTextSizeChange: (TextSize) -> Unit
     var showTextSizes by rememberSaveable { mutableStateOf(false) }
     Sonya_schoolTheme(textScale = textSize.multiplier) {
         Scaffold(modifier = Modifier.fillMaxSize()) { insets ->
-            Column(
-                modifier = Modifier.fillMaxSize().padding(insets),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Row(
-                    modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth().padding(horizontal = 24.dp),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    TextButton(onClick = { showTextSizes = true }) { Text("Размер текста") }
-                }
-                SpellingGame(Modifier.weight(1f), textSizesOpen = showTextSizes)
-            }
+            SpellingGame(
+                modifier = Modifier.padding(insets),
+                textSizesOpen = showTextSizes,
+                onTextSize = { showTextSizes = true },
+            )
         }
 
         if (showTextSizes) {
@@ -164,7 +167,6 @@ private val SpellingRoundSaver = mapSaver(
             "pass" to round.pass,
             "turn" to round.turn,
             "selected" to round.selected,
-            "score" to round.score,
             "firstPassCorrect" to round.firstPassCorrect,
         )
     },
@@ -176,7 +178,6 @@ private val SpellingRoundSaver = mapSaver(
             pass = it.getValue("pass") as Int,
             turn = it.getValue("turn") as Int,
             selected = it["selected"] as? Int,
-            score = it.getValue("score") as Int,
             firstPassCorrect = it.getValue("firstPassCorrect") as Int,
         )
     },
@@ -193,13 +194,15 @@ private sealed interface GameScreen {
 }
 
 @Composable
-private fun SpellingGame(modifier: Modifier, textSizesOpen: Boolean) {
+private fun SpellingGame(modifier: Modifier, textSizesOpen: Boolean, onTextSize: () -> Unit) {
     var letters by rememberSaveable { mutableStateOf("") }
     var seed by rememberSaveable { mutableIntStateOf(0) }
     var round by rememberSaveable(stateSaver = SpellingRoundSaver) { mutableStateOf(SpellingRound()) }
     var askingToLeave by rememberSaveable { mutableStateOf(false) }
 
     val questions = remember(letters, seed) { createRound(letters, seed) }
+    val hareFrames = rememberHareFrames()
+    val stats = round.stats(questions.size)
     val playing = round.passWords.isNotEmpty()
     val wordIndex = round.currentWord
     val question = wordIndex?.let { index ->
@@ -257,19 +260,23 @@ private fun SpellingGame(modifier: Modifier, textSizesOpen: Boolean) {
         )
     }
     Column(modifier.fillMaxSize()) {
+        val header = Modifier.align(Alignment.CenterHorizontally)
+            .widthIn(max = 520.dp).fillMaxWidth()
+            .padding(start = 22.dp, end = 22.dp, top = 10.dp, bottom = 4.dp)
         if (screen is GameScreen.Word) {
             RoundHeader(
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-                    .widthIn(max = 520.dp).fillMaxWidth()
-                    .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 4.dp),
-                score = round.score,
-                completed = questions.size - round.remainingWords,
+                modifier = header,
+                score = stats.score,
+                completed = stats.correctAnswers,
                 total = questions.size,
                 reviewLabel = if (round.pass > 0) {
                     "Повтор ошибок · ${round.position + 1} из ${round.passWords.size}"
                 } else null,
                 onLetters = ::requestExit,
+                onTextSize = onTextSize,
             )
+        } else {
+            IslandToolbar(header, onTextSize)
         }
         AnimatedContent(
             targetState = screen,
@@ -291,7 +298,7 @@ private fun SpellingGame(modifier: Modifier, textSizesOpen: Boolean) {
             },
             label = "Переход между экранами",
         ) { page ->
-            val pageModifier = Modifier.widthIn(max = 520.dp).fillMaxSize().padding(horizontal = 24.dp)
+            val pageModifier = Modifier.widthIn(max = 520.dp).fillMaxSize().padding(horizontal = 22.dp)
             when (page) {
                 GameScreen.Letters -> LetterPicker(
                     modifier = pageModifier,
@@ -311,8 +318,8 @@ private fun SpellingGame(modifier: Modifier, textSizesOpen: Boolean) {
 
                 GameScreen.Finished -> Results(
                     modifier = pageModifier,
-                    score = round.score,
-                    correctCount = round.firstPassCorrect,
+                    stats = stats,
+                    firstPassCorrect = round.firstPassCorrect,
                     total = questions.size,
                     onReplay = { if (round.currentWord == null) startRound() },
                     onLetters = { if (round.currentWord == null) returnToLetters() },
@@ -322,6 +329,7 @@ private fun SpellingGame(modifier: Modifier, textSizesOpen: Boolean) {
                     modifier = pageModifier,
                     question = page.question,
                     selected = page.selected,
+                    hareFrames = hareFrames,
                     onChoose = { choice ->
                         if (round.turn == page.turn) {
                             round = round.answer(choice, page.question.options[choice] == page.question.correct)
@@ -348,15 +356,18 @@ private fun SpellingGame(modifier: Modifier, textSizesOpen: Boolean) {
 private fun GamePage(
     modifier: Modifier,
     footer: @Composable ColumnScope.() -> Unit,
+    contentAlignment: Alignment = Alignment.TopCenter,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier) {
-        Column(
-            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(top = 16.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            content = content,
-        )
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = contentAlignment) {
+            Column(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                    .padding(top = 12.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                content = content,
+            )
+        }
         Column(
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -385,12 +396,7 @@ private fun LetterPicker(
             )
         },
     ) {
-        Text(
-            text = "Словарные\nслова",
-            style = MaterialTheme.typography.displaySmall,
-            fontWeight = FontWeight.Black,
-        )
-        Text("Выбери одну или несколько букв.", style = MaterialTheme.typography.bodyLarge)
+        IslandHero()
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -406,18 +412,17 @@ private fun LetterPicker(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { letter ->
                         val selected = letter in letters
-                        Surface(
-                            modifier = Modifier.weight(1f).heightIn(min = 50.dp)
+                        RaisedIslandTile(
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
                                 .selectable(selected, role = Role.Checkbox, onClick = { onToggleLetter(letter) }),
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (selected) Marker else MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(
-                                1.dp,
-                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                            ),
+                            radius = 14.dp,
+                            color = if (selected) IslandGold else IslandPaper,
+                            depthColor = if (selected) IslandGoldDepth else IslandEdge,
+                            ink = if (selected) IslandGoldInk else IslandInk,
+                            borderColor = if (selected) null else IslandEdge,
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(letter.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Box(Modifier.heightIn(min = 47.dp).padding(vertical = 5.dp), contentAlignment = Alignment.Center) {
+                                Text(letter.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
                             }
                         }
                     }
@@ -436,26 +441,26 @@ private fun RoundHeader(
     total: Int,
     reviewLabel: String?,
     onLetters: () -> Unit,
+    onTextSize: () -> Unit,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(
+    val compact = LocalConfiguration.current.screenHeightDp < 490
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        RoundToolbar(score, onLetters, onTextSize)
+        RoundProgress(
+            completed = completed,
+            total = total,
+            pathHeight = if (compact) 66.dp else 99.dp,
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(onClick = onLetters) { Text("К буквам") }
-            Surface(color = Marker, shape = RoundedCornerShape(12.dp)) {
+        )
+        if (reviewLabel != null) {
+            Surface(color = IslandFoam, contentColor = IslandInk, shape = RoundedCornerShape(10.dp)) {
                 Text(
-                    text = "Счёт $score",
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                    style = MaterialTheme.typography.titleMedium,
+                    text = reviewLabel,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                 )
             }
-        }
-        RoundProgress(completed, total, Modifier.fillMaxWidth())
-        if (reviewLabel != null) {
-            Text(reviewLabel, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -465,6 +470,7 @@ private fun QuestionScreen(
     modifier: Modifier,
     question: SpellingQuestion,
     selected: Int?,
+    hareFrames: Map<HarePose, ImageBitmap>,
     onChoose: (Int) -> Unit,
 ) {
     val correct = selected?.let { question.options[it] == question.correct }
@@ -473,73 +479,63 @@ private fun QuestionScreen(
             modifier = Modifier.fillMaxSize().shakeOnWrongAnswer(correct == false),
             footer = {
                 if (correct != null) {
-                    Column(
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (correct) RoundCorrectFill else RoundWrongFill,
+                        contentColor = if (correct) RoundCorrectInk else RoundWrongInk,
                     ) {
-                        Text(
-                            text = if (correct) "Верно! +3" else "Ошибка. −2",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (correct) RightInk else WrongInk,
-                        )
-                        if (!correct) {
-                            Text("Правильный ответ — ${question.correct}", style = MaterialTheme.typography.bodyMedium)
+                        BoxWithConstraints(Modifier.fillMaxWidth().padding(10.dp)) {
+                            val mascotHeight = (maxWidth * .30f).coerceIn(68.dp, 106.dp)
+                            val mascotWidth = if (correct) mascotHeight else (maxWidth * .40f).coerceIn(88.dp, 142.dp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f).padding(start = 3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(
+                                        text = if (correct) "Верно! +$CorrectPoints" else "Ошибка. −${-IncorrectPoints}",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.ExtraBold,
+                                    )
+                                    if (!correct) {
+                                        Text("Правильный ответ — ${question.correct}", style = MaterialTheme.typography.bodyMedium)
+                                    }
+                                }
+                                AnswerMascot(
+                                    correct = correct,
+                                    hareFrames = hareFrames,
+                                    modifier = Modifier.width(mascotWidth).height(mascotHeight),
+                                )
+                            }
                         }
                     }
                 }
             },
         ) {
             Text(
-                "Как пишется слово?",
-                style = MaterialTheme.typography.headlineSmall,
+                text = "Как пишется слово?",
+                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Black,
+                textAlign = TextAlign.Center,
             )
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                question.options.forEachIndexed { choice, option ->
-                    val isRight = selected != null && option == question.correct
-                    val isWrong = selected == choice && !isRight
-                    val ink = when {
-                        isRight -> RightInk
-                        isWrong -> WrongInk
-                        else -> MaterialTheme.colorScheme.onSurface
-                    }
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                            .dropOnWrongChoice(isWrong)
-                            .clickable(enabled = selected == null, role = Role.Button, onClick = { onChoose(choice) }),
-                        shape = AnswerShape,
-                        color = when {
-                            isRight -> RightBackground
-                            isWrong -> WrongBackground
-                            else -> MaterialTheme.colorScheme.surface
-                        },
-                        contentColor = ink,
-                        border = BorderStroke(
-                            1.dp,
-                            if (isRight || isWrong) ink else MaterialTheme.colorScheme.outlineVariant,
-                        ),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Text(
-                                option,
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            if (isRight || isWrong) {
-                                Text(if (isRight) "✓" else "×", fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(11.dp),
+            ) {
+                question.options.forEachIndexed { choice, word ->
+                    RoundAnswerCard(
+                        word = word,
+                        choice = choice,
+                        selected = selected,
+                        correctWord = question.correct,
+                        onChoose = { onChoose(choice) },
+                    )
                 }
             }
-
         }
         if (correct == true) AnswerConfetti(Modifier.matchParentSize())
     }
@@ -548,49 +544,69 @@ private fun QuestionScreen(
 @Composable
 private fun Results(
     modifier: Modifier,
-    score: Int,
-    correctCount: Int,
+    stats: RoundStats,
+    firstPassCorrect: Int,
     total: Int,
     onReplay: () -> Unit,
     onLetters: () -> Unit,
 ) {
     GamePage(
         modifier = modifier,
+        contentAlignment = Alignment.Center,
         footer = {
             PrimaryButton(text = "Сыграть ещё раз", onClick = onReplay)
-            OutlinedButton(
-                onClick = onLetters,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                shape = AnswerShape,
-            ) { Text("Выбрать буквы") }
+            IslandSoftButton(text = "Выбрать буквы", onClick = onLetters, modifier = Modifier.fillMaxWidth())
         },
     ) {
-        Text("Игра закончена", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Black)
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = Marker,
-            shape = RoundedCornerShape(24.dp),
+        IslandResultBanner(score = stats.score, stars = stats.stars)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ResultDetail("С первого раза", "$firstPassCorrect из $total", Modifier.weight(1f))
+            ResultDetail("Ошибок", stats.errors.toString(), Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun ResultDetail(label: String, value: String, modifier: Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(17.dp),
+        color = IslandPaper,
+        contentColor = IslandInk,
+        border = BorderStroke(1.dp, IslandEdge),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 13.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text("Твой счёт", style = MaterialTheme.typography.titleMedium)
-                Text(score.toString(), style = MaterialTheme.typography.displayLarge, fontWeight = FontWeight.Black)
-                Text("С первого раза $correctCount из $total", style = MaterialTheme.typography.bodyLarge)
-            }
+            Text(label, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            Text(
+                value,
+                style = MaterialTheme.typography.titleLarge,
+                color = IslandTeal,
+                textAlign = TextAlign.Center,
+                fontWeight = FontWeight.Black,
+            )
         }
     }
 }
 
 @Composable
 private fun PrimaryButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
-        shape = AnswerShape,
+    RaisedIslandTile(
+        modifier = Modifier.fillMaxWidth().clip(AnswerShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        color = if (enabled) IslandTeal else IslandFoam,
+        ink = if (enabled) Color.White else IslandMuted,
+        depthColor = if (enabled) IslandTealDepth else IslandEdge,
+        radius = 16.dp,
     ) {
-        Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Box(
+            modifier = Modifier.heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 9.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
+        }
     }
 }

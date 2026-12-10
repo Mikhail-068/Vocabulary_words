@@ -9,20 +9,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 
 private val WordGameColors = lightColorScheme(
-    primary = Color(0xFF5038A2),
+    primary = IslandTeal,
     onPrimary = Color.White,
-    background = Color(0xFFF3F0FE),
-    onBackground = Color(0xFF252044),
-    surface = Color(0xFFFEFCFF),
-    onSurface = Color(0xFF252044),
-    outlineVariant = Color(0xFFC9C0E3),
-    secondaryContainer = Color(0xFFE7DFFF),
-    onSecondaryContainer = Color(0xFF31216B),
+    primaryContainer = IslandShore,
+    onPrimaryContainer = IslandInk,
+    background = IslandMist,
+    onBackground = IslandInk,
+    surface = IslandPaper,
+    onSurface = IslandInk,
+    surfaceVariant = IslandFoam,
+    onSurfaceVariant = IslandMuted,
+    outlineVariant = IslandEdge,
+    secondaryContainer = IslandFoam,
+    onSecondaryContainer = IslandInk,
+    tertiaryContainer = IslandGold,
+    onTertiaryContainer = IslandGoldInk,
 )
 
 @Composable
 fun Sonya_schoolTheme(textScale: Float, content: @Composable () -> Unit) {
-    val appTypography = remember(textScale) { Typography.scaledBy(textScale) }
+    val appTypography = remember(textScale) { IslandTypography.scaledBy(textScale) }
     MaterialTheme(
         colorScheme = WordGameColors,
         typography = appTypography,
@@ -49,6 +55,7 @@ private fun Typography.scaledBy(scale: Float): Typography = copy(
 )
 
 private fun TextStyle.scaledBy(scale: Float): TextStyle = copy(
+    fontFamily = IslandFont,
     fontSize = fontSize * scale,
     lineHeight = lineHeight * scale,
     letterSpacing = letterSpacing * scale,
