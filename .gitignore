@@ -9,3 +9,8 @@
 local.properties
 /.idea/
 /.kotlin/
+
+# Локальные рабочие документы
+/AGENTS.md
+/PLAN.md
+/STATUS.md
